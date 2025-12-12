@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Steganography Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Initialize tooltips on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Automatically fill extraction form from last embed if available
+            const lastEmbed = document.getElementById('last-embed-data');
+            if (lastEmbed) {
+                const data = JSON.parse(lastEmbed.dataset.embed);
+                document.getElementById('extract-start-bit').value = data.start_bit;
+                document.getElementById('extract-periodicity').value = Array.isArray(data.periodicity) ? 
+                    data.periodicity.join(',') : data.periodicity;
+                document.getElementById('extract-message-length').value = data.message_length;
+                document.getElementById('extract-mode').value = data.mode;
+            }
+        });
+    </script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-gray-800 text-white p-4">
+        <div class="container mx-auto">
+            <h1 class="text-2xl font-bold">Advanced Steganography Tool</h1>
+            <p class="text-sm">Hide and extract data in any file format</p>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    <div class="container mx-auto px-4 mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="p-3 mb-4 rounded-md {% if category == 'error' %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Last Embed Data (Hidden) -->
+    {% if last_embed %}
+    <div id="last-embed-data" data-embed="{{ last_embed|tojson }}" class="hidden"></div>
+    <div class="container mx-auto px-4 mt-2 mb-4">
+        <div class="bg-blue-100 text-blue-800 p-3 rounded-md">
+            <p><strong>Last embedded message info:</strong> Start Bit: {{ last_embed.start_bit }}, 
+               Periodicity: {{ last_embed.periodicity|tojson }}, 
+               Message Length: {{ last_embed.message_length }} bytes</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 flex-grow">
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <!-- Tabs -->
+            <div class="flex border-b">
+                <button onclick="showTab('embed')" id="embed-tab" class="px-4 py-2 text-blue-600 border-b-2 border-blue-600 font-medium">Embed Message</button>
+                <button onclick="showTab('extract')" id="extract-tab" class="px-4 py-2 text-gray-600 font-medium">Extract Message</button>
+                <button onclick="showTab('about')" id="about-tab" class="px-4 py-2 text-gray-600 font-medium">About</button>
+            </div>
+            
+            <!-- Tab Content -->
+            <div class="p-6">
+                <!-- Embed Tab -->
+                <div id="embed-content" class="tab-content">
+                    <h3 class="text-lg font-medium text-center mb-4">Hide a Secret Message in Any File</h3>
+                    <form action="/embed" method="post" enctype="multipart/form-data" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Carrier File <span class="text-xs text-gray-500">(Any format)</span></label>
+                                <input type="file" name="carrier" required class="w-full border p-2 rounded mt-1">
+                                <p class="text-xs text-gray-500 mt-1">This is the file that will contain your hidden message</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Message File <span class="text-xs text-gray-500">(Any format)</span></label>
+                                <input type="file" name="message" required class="w-full border p-2 rounded mt-1">
+                                <p class="text-xs text-gray-500 mt-1">This is the secret data you want to hide</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Start Bit</label>
+                                <input type="number" name="start_bit" id="embed-start-bit" value="0" min="0" class="w-full border p-2 rounded mt-1">
+                                <p class="text-xs text-gray-500 mt-1">Skip this many bits in the carrier file</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Periodicity</label>
+                                <input type="text" name="periodicity" id="embed-periodicity" value="8" class="w-full border p-2 rounded mt-1">
+                                <p class="text-xs text-gray-500 mt-1">Use single value (e.g., 8) or comma-separated list (e.g., 8,16,28)</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Mode</label>
+                                <select name="mode" id="embed-mode" class="w-full border p-2 rounded mt-1">
+                                    <option value="fixed">Fixed</option>
+                                    <option value="variable">Variable</option>
+                                </select>
+                                <p class="text-xs text-gray-500 mt-1">Variable mode uses changing periodicity</p>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-md font-medium">Embed Message</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Extract Tab -->
+                <div id="extract-content" class="tab-content hidden">
+                    <h3 class="text-lg font-medium text-center mb-4">Extract a Hidden Message</h3>
+                    <form action="/extract" method="post" enctype="multipart/form-data" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Modified Carrier File</label>
+                            <input type="file" name="carrier" required class="w-full border p-2 rounded mt-1">
+                            <p class="text-xs text-gray-500 mt-1">The file containing the hidden message</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Start Bit</label>
+                                <input type="number" name="start_bit" id="extract-start-bit" value="0" min="0" class="w-full border p-2 rounded mt-1">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Periodicity</label>
+                                <input type="text" name="periodicity" id="extract-periodicity" value="8" class="w-full border p-2 rounded mt-1">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Message Length (bytes)</label>
+                                <input type="number" name="message_length" id="extract-message-length" required min="1" class="w-full border p-2 rounded mt-1">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Mode</label>
+                                <select name="mode" id="extract-mode" class="w-full border p-2 rounded mt-1">
+                                    <option value="fixed">Fixed</option>
+                                    <option value="variable">Variable</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white p-3 rounded-md font-medium">Extract Message</button>
+                        </div>
+                        
+                        <div class="bg-yellow-100 p-3 rounded-md text-yellow-800 text-sm">
+                            <p class="font-medium">Important:</p>
+                            <p>You must use the exact same parameters (Start Bit, Periodicity, Mode) that were used during embedding to successfully extract the message.</p>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- About Tab -->
+                <div id="about-content" class="tab-content hidden">
+                    <h3 class="text-lg font-medium mb-4">About Steganography</h3>
+                    <div class="prose max-w-none">
+                        <p class="mb-4">Steganography is the practice of hiding information within other non-secret data or a physical object to avoid detection. Unlike cryptography, which conceals the contents of a message, steganography conceals the existence of a message.</p>
+                        
+                        <h4 class="font-medium text-lg mt-6 mb-2">How This Tool Works:</h4>
+                        <p class="mb-2">This tool uses bit manipulation to hide data:</p>
+                        <ol class="list-decimal pl-6 mb-4">
+                            <li class="mb-1">A carrier file is loaded (can be any file format)</li>
+                            <li class="mb-1">A message file is loaded (can be any file format)</li>
+                            <li class="mb-1">Starting at a specified bit position in the carrier, every Lth bit is replaced with a bit from the message</li>
+                            <li class="mb-1">The periodicity L can be fixed or variable (changing between different values)</li>
+                            <li class="mb-1">The modified carrier file appears mostly unchanged but contains the hidden message</li>
+                        </ol>
+                        
+                        <h4 class="font-medium text-lg mt-6 mb-2">Parameter Explanation:</h4>
+                        <ul class="list-disc pl-6 mb-4">
+                            <li class="mb-1"><strong>Start Bit:</strong> Skip this many bits at the beginning of the carrier file (useful to avoid corrupting file headers)</li>
+                            <li class="mb-1"><strong>Periodicity:</strong> How often to modify bits in the carrier file (e.g., every 8th bit)</li>
+                            <li class="mb-1"><strong>Variable Periodicity:</strong> A sequence of different intervals (e.g., 8,16,28) that makes the pattern harder to detect</li>
+                            <li class="mb-1"><strong>Message Length:</strong> Size of the original message in bytes (required for extraction)</li>
+                        </ul>
+                        
+                        <div class="bg-blue-100 p-3 rounded-md text-blue-800 text-sm mt-6">
+                            <p><strong>Note:</strong> For successful extraction, you must know all the parameters used during embedding.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white p-4 mt-8">
+        <div class="container mx-auto text-center text-sm">
+            <p>Advanced Steganography Tool &copy; 2025</p>
+        </div>
+    </footer>
+    
+    <!-- Tab Switching JavaScript -->
+    <script>
+        function showTab(tabName) {
+            // Hide all tab content
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('#embed-tab, #extract-tab, #about-tab').forEach(tab => {
+                tab.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                tab.classList.add('text-gray-600');
+            });
+            
+            // Show selected tab content and mark tab as active
+            document.getElementById(`${tabName}-content`).classList.remove('hidden');
+            document.getElementById(`${tabName}-tab`).classList.remove('text-gray-600');
+            document.getElementById(`${tabName}-tab`).classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+        }
+    </script>
+</body>
+</html>

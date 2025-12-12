@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steganography Tool - Help</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-gray-800 text-white p-4">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">Steganography Tool - Help Guide</h1>
+            <a href="/" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded">Back to App</a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 flex-grow">
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold mb-6">Understanding Steganography</h2>
+            
+            <div class="prose max-w-none">
+                <h3 class="text-xl font-medium mb-4">What is Steganography?</h3>
+                <p class="mb-4">
+                    Steganography is the practice of concealing information within other non-secret data or a physical object. 
+                    Unlike encryption, which makes data unreadable but obvious that it's encrypted, steganography hides the 
+                    very existence of the secret message.
+                </p>
+                
+                <h3 class="text-xl font-medium mt-8 mb-4">How Our Tool Works</h3>
+                <p class="mb-4">
+                    This tool uses bit manipulation to hide data within any file format. Here's the process:
+                </p>
+                
+                <h4 class="text-lg font-medium mt-6 mb-2">Embedding Process:</h4>
+                <ol class="list-decimal pl-6 mb-4">
+                    <li class="mb-2">You provide a carrier file (any format) and a message file (any format)</li>
+                    <li class="mb-2">The tool skips S bits (Start Bit parameter) from the beginning of the carrier file</li>
+                    <li class="mb-2">Starting from that position, it replaces every Lth bit (Periodicity parameter) with bits from your message</li>
+                    <li class="mb-2">If using variable periodicity, the L value changes according to your specified pattern</li>
+                    <li class="mb-2">The modified carrier file is returned to you, containing your hidden message</li>
+                </ol>
+                
+                <h4 class="text-lg font-medium mt-6 mb-2">Extraction Process:</h4>
+                <ol class="list-decimal pl-6 mb-4">
+                    <li class="mb-2">You provide the modified carrier file and the original parameters</li>
+                    <li class="mb-2">The tool reads every Lth bit starting from position S</li>
+                    <li class="mb-2">These bits are assembled to reconstruct your original message</li>
+                    <li class="mb-2">The extracted message is returned to you</li>
+                </ol>
+                
+                <h3 class="text-xl font-medium mt-8 mb-4">Parameters Explained</h3>
+                
+                <h4 class="text-lg font-medium mt-4 mb-2">Start Bit (S)</h4>
+                <p class="mb-4">
+                    This parameter tells the tool how many bits to skip at the beginning of the carrier file before 
+                    starting to embed your message. This is important because many file formats have headers that, 
+                    if modified, would corrupt the file. Typical values:
+                </p>
+                <ul class="list-disc pl-6 mb-4">
+                    <li>For text files: 0 (no need to skip)</li>
+                    <li>For images, videos, documents: 1000-5000 (skip the header)</li>
+                </ul>
+                
+                <h4 class="text-lg font-medium mt-4 mb-2">Periodicity (L)</h4>
+                <p class="mb-4">
+                    This parameter determines the interval between bits that are modified in the carrier file. 
+                    For example, with L=8, every 8th bit will be replaced with a bit from your message.
+                </p>
+                <p class="mb-4">
+                    <strong>Fixed Mode:</strong> Use a single value (e.g., "8")
+                </p>
+                <p class="mb-4">
+                    <strong>Variable Mode:</strong> Use comma-separated values (e.g., "8,16,28"). The tool will cycle through 
+                    these values, making the hidden pattern harder to detect.
+                </p>
+                
+                <h4 class="text-lg font-medium mt-4 mb-2">Message Length</h4>
+                <p class="mb-4">
+                    For extraction, you need to know the exact size of the original message in bytes. This is essential 
+                    because the tool needs to know how many bits to extract.
+                </p>
+                
+                <div class="bg-yellow-100 p-
